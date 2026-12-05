@@ -14,6 +14,7 @@ def test_boolean_pipeline(name, expected, count):
     result = verify(source, backend='sat', variable_types={'flag': 'bool'})
     assert result.verdict == expected
     assert len(result.checks) == count
+    assert result.failed_source_lines == ([1] if expected == 'Failed' else [])
 
 
 def test_arithmetic_sat_unknown():
@@ -34,6 +35,7 @@ def clear_flag(flag, enabled):
     return True
 """
     result = verify(source, backend='sat', variable_types={'flag': 'bool', 'enabled': 'bool'})
+    assert result.failed_source_lines == [3, 5, 7]
     assert {check.vc.id: check.vc.source_line for check in result.checks if check.verdict == 'Failed'} == {
         'program_correctness': 3,
         'loop_1_exit': 5,

@@ -21,6 +21,16 @@ class Verification:
     checks: list[Check]
     verdict: str
 
+    @property
+    def failed_source_lines(self) -> list[int]:
+        """Return the unique one-based source lines for failed checks."""
+        lines: set[int] = set()
+        for check in self.checks:
+            line = check.vc.source_line
+            if check.verdict == 'Failed' and line is not None:
+                lines.add(line)
+        return sorted(lines)
+
 
 def verify(source: str, *, backend: str = 'both', variable_types: Mapping[str, str] | None = None, timeout_ms: int = 5000, max_steps: int = 200000) -> Verification:
     if backend not in ('both', 'z3', 'sat'):
