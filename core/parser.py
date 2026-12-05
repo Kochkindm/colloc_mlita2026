@@ -121,6 +121,7 @@ class _Parser:
             requires=contract["requires"],
             ensures=contract["ensures"],
             body=commands,
+            source_line=function.lineno,
         )
 
     def _read_function_signature(self) -> tuple[ast.FunctionDef, list[str]]:
@@ -260,9 +261,13 @@ class _Parser:
                 body, annotations = self._body_with_annotations(node, "invariant")
                 if len(annotations) != 1:
                     raise self._error("Циклу while требуется ровно одна аннотация invariant", node)
-                invariant = self._convert_formula(annotations[0].expression)
+                invariant_expression = annotations[0].expression
+                invariant = self._convert_formula(invariant_expression)
                 condition = self._convert_formula(test)
-                return [While(condition, invariant, self._convert_block(body))]
+                return [While(
+                    condition, invariant, self._convert_block(body),
+                    source_line=node.lineno, invariant_line=invariant_expression.lineno,
+                )]
             case ast.Assert(test=test):
                 return [Assert(self._convert_formula(test))]
             case ast.Expr(value=ast.Call(func=ast.Name(id="assume"), args=[test], keywords=[])):

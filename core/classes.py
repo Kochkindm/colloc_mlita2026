@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TypeAlias
 
 
@@ -89,6 +89,8 @@ class While:
     condition: Formula
     invariant: Formula
     body: list["Command"]
+    source_line: int | None = field(default=None, compare=False)
+    invariant_line: int | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -116,6 +118,7 @@ class Program:
     requires: list[Formula]
     ensures: list[Formula]
     body: list[Command]
+    source_line: int | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)

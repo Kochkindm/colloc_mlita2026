@@ -336,7 +336,7 @@ def generate(program: Program) -> list[VC]:
             VC(
                 id=f"loop_{number}_exit",
                 formula=exit_condition,
-                source_line=None,
+                source_line=loop.source_line,
                 description=(
                     f"Цикл №{number}: инвариант и отрицание условия цикла "
                     "влекут постусловие после выхода"
@@ -345,7 +345,7 @@ def generate(program: Program) -> list[VC]:
             VC(
                 id=f"loop_{number}_invariant",
                 formula=invariant_condition,
-                source_line=None,
+                source_line=loop.invariant_line,
                 description=(
                     f"Цикл №{number}: тело цикла сохраняет инвариант "
                     "при выполнении условия цикла"
@@ -368,7 +368,7 @@ def generate(program: Program) -> list[VC]:
         VC(
             id="program_correctness",
             formula=main_condition,
-            source_line=None,
+            source_line=program.source_line,
             description=f"Предусловие программы {program.name} влечёт её weakest precondition",
         )
     ]

@@ -21,6 +21,26 @@ def test_arithmetic_sat_unknown():
     assert verify(source, backend='sat').verdict == 'Unknown'
 
 
+def test_failed_checks_reference_original_source_lines():
+    source = """\
+# Example
+
+def clear_flag(flag, enabled):
+    # ensures result == False
+    while enabled == True:
+
+        # invariant flag == False
+        flag = True
+    return True
+"""
+    result = verify(source, backend='sat', variable_types={'flag': 'bool', 'enabled': 'bool'})
+    assert {check.vc.id: check.vc.source_line for check in result.checks if check.verdict == 'Failed'} == {
+        'program_correctness': 3,
+        'loop_1_exit': 5,
+        'loop_1_invariant': 7,
+    }
+
+
 @pytest.mark.parametrize('folder', ['nzer_n_b', 'poz_z_d', 'com_nn_d', 'boolean_flags'])
 @pytest.mark.parametrize('name,expected', [('correct', 'Proved'), ('broken', 'Failed')])
 def test_both_backends(folder, name, expected):
