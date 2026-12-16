@@ -8,7 +8,7 @@ from core.classes import (
     Return, Unknown, Variable, VC, VCResult, While,
 )
 from core.wp import free_vars, substitute, substitute_expr
-from core.parser import parse
+from core.parser import POLY_FIELDS, parse
 from core.vc import generate
 from core import sat_solver
 
@@ -80,12 +80,20 @@ def verify(source: str, *, backend: str = 'both', variable_types: Mapping[str, s
     if backend not in ('both', 'z3', 'sat'):
         raise ValueError('Unknown backend')
     types = dict(variable_types or {})
-    if any(t not in ('int', 'real', 'rat', 'bool') for t in types.values()):
+    if any(t not in ('int', 'real', 'rat', 'bool', 'poly') for t in types.values()):
         raise ValueError('Unknown variable type')
     boolean_variables = {name for name, kind in types.items() if kind == 'bool'}
     if backend != 'sat':
         from core import z3_adapter
-    program = parse(source)
+    poly_params = frozenset(name for name, kind in types.items() if kind == 'poly')
+    program = parse(source, poly_params=poly_params)
+    for name in poly_params:
+        del types[name]
+        for field in POLY_FIELDS:
+            key = f'{name}.{field}'
+            if key in types:
+                raise ValueError(f'Тип коэффициента {key} задаётся автоматически')
+            types[key] = 'int'
     checks = []
     for vc in generate(program):
         z = z3_adapter.solve(vc, variable_types=types, timeout_ms=timeout_ms) if backend != 'sat' else None
