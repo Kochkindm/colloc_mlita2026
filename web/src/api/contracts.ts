@@ -1,5 +1,5 @@
 export type Backend = "both" | "z3" | "sat";
-export type VariableType = "int" | "real" | "rat" | "bool";
+export type VariableType = "int" | "real" | "rat" | "bool" | "poly";
 export type VariableTypes = Record<string, VariableType>;
 export type Verdict = "Proved" | "Failed" | "Unknown" | "Conflict";
 
