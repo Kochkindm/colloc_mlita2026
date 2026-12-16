@@ -71,13 +71,17 @@ class _Annotation:
     expression: ast.expr
 
 
-def parse(source: str) -> Program:
+POLY_FIELDS = ("c0", "c1", "c2")
+
+
+def parse(source: str, *, poly_params: frozenset[str] = frozenset()) -> Program:
     """Построить AST проекта из текста Python-функции."""
-    return _Parser(source).parse_program()
+    return _Parser(source, poly_params).parse_program()
 
 
 class _Parser:
-    def __init__(self, source: str) -> None:
+    def __init__(self, source: str, poly_params: frozenset[str] = frozenset()) -> None:
+        self.poly_params = poly_params
         source = source.replace("\r\n", "\n").replace("\r", "\n")
         self.lines = source.split("\n")
         try:
@@ -101,6 +105,8 @@ class _Parser:
 
     def parse_program(self) -> Program:
         function, params = self._read_function_signature()
+        if not self.poly_params.issubset(params):
+            raise self._error("Тип poly допустим только для входных параметров", function)
         body, annotations = self._body_with_annotations(function, "requires", "ensures")
 
         contract: dict[str, list[Formula]] = {"requires": [], "ensures": []}
@@ -300,6 +306,8 @@ class _Parser:
     def _assignment_target(self, node: ast.expr) -> Variable:
         if not isinstance(node, ast.Name):
             raise self._error("Цель присваивания должна быть переменной", node)
+        if node.id in self.poly_params:
+            raise self._error("Многочлен доступен только для чтения", node)
         if node.id == "result":
             raise self._error("Имя result зарезервировано для возвращаемого значения", node)
         return Variable(node.id)
@@ -313,7 +321,13 @@ class _Parser:
     def _convert_expression(self, node: ast.expr) -> Expr:
         """Преобразовать выражение, вычисляющее значение."""
         match node:
+            case ast.Attribute(value=ast.Name(id=owner), attr=field) if owner in self.poly_params:
+                if field not in POLY_FIELDS:
+                    raise self._error(f"Для {owner} доступны коэффициенты c0, c1, c2", node)
+                return Variable(f"{owner}.{field}")
             case ast.Name(id=name):
+                if name in self.poly_params:
+                    raise self._error(f"Укажите коэффициент многочлена {name}", node)
                 return Variable(name)
             case ast.Constant(value=value) if isinstance(value, int) or (
                 isinstance(value, float) and math.isfinite(value)
@@ -363,6 +377,8 @@ class _Parser:
                     raise self._error("Квантору нужны простые параметры lambda", node)
                 # Параметры lambda задают связанные переменные.
                 bound_variables = self._parameter_names(args.args)
+                if self.poly_params.intersection(bound_variables):
+                    raise self._error("Квантор не может связывать имя входного многочлена", node)
                 return Quantifier(kind, bound_variables, self._convert_formula(body))
             case _:
                 raise self._error("Ожидается формула, например x > 0 или flag == True", node)
