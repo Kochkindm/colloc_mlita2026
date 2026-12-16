@@ -269,11 +269,11 @@ class _Parser:
                     source_line=node.lineno, invariant_line=invariant_expression.lineno,
                 )]
             case ast.Assert(test=test):
-                return [Assert(self._convert_formula(test))]
+                return [Assert(self._convert_formula(test), source_line=node.lineno)]
             case ast.Expr(value=ast.Call(func=ast.Name(id="assume"), args=[test], keywords=[])):
                 return [Assume(self._convert_formula(test))]
             case ast.Return(value=value) if value is not None:
-                return [Return(self._convert_expression(value))]
+                return [Return(self._convert_expression(value), source_line=node.lineno)]
             case _:
                 raise self._error(f"Команда {type(node).__name__} в таком виде не поддерживается", node)
 
