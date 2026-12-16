@@ -6,6 +6,7 @@ const variableFields = [
   { type: "bool", label: "Булевы (bool)" },
   { type: "rat", label: "Рациональные (rat)" },
   { type: "real", label: "Вещественные (real)" },
+  { type: "poly", label: "Многочлены (poly)" },
 ] as const;
 
 export function VerificationSettings({
@@ -45,6 +46,11 @@ export function VerificationSettings({
               <TagsInput
                 key={type}
                 label={label}
+                description={
+                  type === "poly"
+                    ? "Целые коэффициенты p.c0, p.c1, p.c2"
+                    : undefined
+                }
                 isDuplicate={(name, tags) => tags.includes(name.trim())}
                 disabled={disabled}
                 placeholder="Имя переменной"

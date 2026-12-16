@@ -11,7 +11,8 @@ def main():
     parser.add_argument('file', type=Path)
     parser.add_argument('--backend', choices=['both', 'z3', 'sat'], default='both')
     parser.add_argument('--bool', action='append', default=[], metavar='NAME')
-    parser.add_argument('--type', action='append', default=[], metavar='NAME:TYPE')
+    parser.add_argument('--type', action='append', default=[], metavar='NAME:TYPE',
+                        help='int, real, rat, bool, poly (целые коэффициенты c0, c1, c2)')
     parser.add_argument('--timeout', type=int, default=5000)
     parser.add_argument('--max-steps', type=int, default=200000)
     parser.add_argument('--show-vc', action='store_true')
