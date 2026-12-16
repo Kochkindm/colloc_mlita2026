@@ -5,7 +5,7 @@ from unicodedata import normalize
 from pydantic import BaseModel, Field, field_validator
 
 Backend = Literal["both", "z3", "sat"]
-VariableType = Literal["int", "real", "rat", "bool"]
+VariableType = Literal["int", "real", "rat", "bool", "poly"]
 Verdict = Literal["Proved", "Failed", "Unknown", "Conflict"]
 
 
