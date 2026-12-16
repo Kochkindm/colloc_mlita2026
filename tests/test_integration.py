@@ -14,7 +14,7 @@ def test_boolean_pipeline(name, expected, count):
     result = verify(source, backend='sat', variable_types={'flag': 'bool'})
     assert result.verdict == expected
     assert len(result.checks) == count
-    assert result.failed_source_lines == ([1] if expected == 'Failed' else [])
+    assert result.failed_source_lines == ([7] if expected == 'Failed' else [])
 
 
 def test_arithmetic_sat_unknown():
@@ -35,9 +35,9 @@ def clear_flag(flag, enabled):
     return True
 """
     result = verify(source, backend='sat', variable_types={'flag': 'bool', 'enabled': 'bool'})
-    assert result.failed_source_lines == [3, 5, 7]
+    assert result.failed_source_lines == [5, 7]
     assert {check.vc.id: check.vc.source_line for check in result.checks if check.verdict == 'Failed'} == {
-        'program_correctness': 3,
+        'program_correctness': 7,
         'loop_1_exit': 5,
         'loop_1_invariant': 7,
     }
@@ -52,3 +52,5 @@ def test_both_backends(folder, name, expected):
     result = verify(source, variable_types=types)
     assert result.verdict == expected
     assert all(c.z3 is not None for c in result.checks)
+    lines = {'nzer_n_b': 6, 'poz_z_d': 10, 'com_nn_d': 9, 'boolean_flags': 7}
+    assert result.failed_source_lines == ([lines[folder]] if expected == 'Failed' else [])

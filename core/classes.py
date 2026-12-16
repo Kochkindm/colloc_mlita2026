@@ -96,6 +96,7 @@ class While:
 @dataclass(frozen=True)
 class Assert:
     condition: Formula
+    source_line: int | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,7 @@ class Assume:
 @dataclass(frozen=True)
 class Return:
     value: Expr
+    source_line: int | None = field(default=None, compare=False)
 
 
 Command: TypeAlias = Assign | If | While | Assert | Assume | Return

@@ -1,7 +1,13 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from fractions import Fraction
+from functools import partial
 from collections.abc import Mapping
 
-from core.classes import Program, VC, VCResult, Proved, Failed, Unknown
+from core.classes import (
+    Assert, Assign, Assume, BinaryOp, Constant, Failed, If, Program, Proved,
+    Return, Unknown, Variable, VC, VCResult, While,
+)
+from core.wp import free_vars, substitute, substitute_expr
 from core.parser import parse
 from core.vc import generate
 from core import sat_solver
@@ -32,6 +38,44 @@ class Verification:
         return sorted(lines)
 
 
+def _failure_line(program, vc, model, solve_condition):
+    values = {}
+    for name, value in model.items():
+        if isinstance(value, (bool, int)):
+            values[name] = Constant(value)
+        elif isinstance(value, str):
+            try:
+                ratio = Fraction(value)
+            except (ValueError, ZeroDivisionError):
+                continue
+            values[name] = BinaryOp('/', Constant(ratio.numerator), Constant(ratio.denominator))
+
+    pending = list(reversed(program.body))
+    while pending:
+        command = pending.pop()
+        if isinstance(command, Return):
+            return command.source_line
+        if isinstance(command, While):
+            return command.invariant_line
+        if isinstance(command, Assign) and isinstance(command.target, Variable):
+            values[command.target.name] = substitute_expr(command.value, values)
+            continue
+        if not isinstance(command, (If, Assert, Assume)):
+            return None
+        condition = substitute(command.condition, values)
+        if free_vars(condition):
+            return None
+        answer = solve_condition(replace(vc, formula=condition)).verdict
+        if isinstance(answer, Unknown):
+            return None
+        if isinstance(command, If):
+            branch = command.then_body if isinstance(answer, Proved) else command.else_body
+            pending.extend(reversed(branch))
+        elif isinstance(answer, Failed):
+            return command.source_line if isinstance(command, Assert) else None
+    return None
+
+
 def verify(source: str, *, backend: str = 'both', variable_types: Mapping[str, str] | None = None, timeout_ms: int = 5000, max_steps: int = 200000) -> Verification:
     if backend not in ('both', 'z3', 'sat'):
         raise ValueError('Unknown backend')
@@ -55,6 +99,16 @@ def verify(source: str, *, backend: str = 'both', variable_types: Mapping[str, s
             verdict = 'Proved'
         else:
             verdict = 'Unknown'
+        if verdict == 'Failed' and vc.id == 'program_correctness':
+            if z and isinstance(z.verdict, Failed):
+                model = z.verdict.model
+                solve_condition = partial(z3_adapter.solve, variable_types=types, timeout_ms=timeout_ms)
+            else:
+                model = s.verdict.model
+                solve_condition = partial(sat_solver.solve, boolean_variables=boolean_variables, max_steps=max_steps)
+            line = _failure_line(program, vc, model, solve_condition)
+            if line is not None:
+                vc = replace(vc, source_line=line)
         checks.append(Check(vc, z, s, verdict))
     statuses = {c.verdict for c in checks}
     verdict = next((v for v in ('Conflict', 'Failed', 'Unknown') if v in statuses), 'Proved')
