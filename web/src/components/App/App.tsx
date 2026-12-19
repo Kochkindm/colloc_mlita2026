@@ -1,4 +1,4 @@
-import { Box, Container, Grid, Stack, Text, Title } from "@mantine/core";
+import { Box, Container, Stack, Text, Title } from "@mantine/core";
 import { useRef } from "react";
 import { Results } from "../Results/Results";
 import { SourcePanel } from "../SourcePanel/SourcePanel";
@@ -33,7 +33,7 @@ export default function App() {
 
   return (
     <Box bg="gray.0" mih="100vh">
-      <Container component="main" size="xl" py="xl">
+      <Container component="main" fluid py="xl">
         <Stack gap="lg">
           <Box component="header">
             <Title order={1}>Верификатор программ</Title>
@@ -52,27 +52,20 @@ export default function App() {
             onVerify={() => void check(draft)}
             onChange={updateDraft}
           />
-          <Grid align="flex-start">
-            <Grid.Col span={{ base: 12, md: 7 }}>
-              <SourcePanel
-                key={draft.documentId}
-                ref={editor}
-                issue={issue}
-                source={draft.source}
-                focusedLine={issue?.line ?? activeCheck?.line ?? failedLines[0]}
-                errorLines={issue?.line != null ? [issue.line] : failedLines}
-                readOnly={checking || reading}
-                onChange={(source) => updateDraft({ source, exampleId: null })}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, md: 5 }}>
-              <Results
-                run={run}
-                onSelect={selectCheck}
-                onJump={(line) => editor.current?.scrollToLine(line)}
-              />
-            </Grid.Col>
-          </Grid>
+          <Results
+            run={run}
+            onSelect={selectCheck}
+            onJump={(line) => editor.current?.scrollToLine(line)}
+          />
+          <SourcePanel
+            key={draft.documentId}
+            ref={editor}
+            source={draft.source}
+            focusedLine={issue?.line ?? activeCheck?.line ?? failedLines[0]}
+            errorLines={issue?.line != null ? [issue.line] : failedLines}
+            readOnly={checking || reading}
+            onChange={(source) => updateDraft({ source, exampleId: null })}
+          />
         </Stack>
       </Container>
     </Box>

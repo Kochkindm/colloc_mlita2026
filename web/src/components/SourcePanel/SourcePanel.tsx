@@ -1,10 +1,10 @@
-import { Alert, Paper, Skeleton, Stack, Title } from "@mantine/core";
+import { Paper, Skeleton, Stack, Title } from "@mantine/core";
 import { lazy, Suspense } from "react";
-import type { SourcePanelProps } from "./SourcePanel.types";
+import type { SourceEditorProps } from "./SourceEditor/SourceEditor.types";
 
 const SourceEditor = lazy(() => import("./SourceEditor/SourceEditor"));
 
-export function SourcePanel({ issue, ...editor }: SourcePanelProps) {
+export function SourcePanel(editor: SourceEditorProps) {
   return (
     <Paper component="section" id="source" withBorder p="md" radius="md">
       <Stack gap="sm">
@@ -12,22 +12,10 @@ export function SourcePanel({ issue, ...editor }: SourcePanelProps) {
           Исходный код
         </Title>
         <Paper withBorder radius="sm" style={{ overflow: "hidden" }}>
-          <Suspense fallback={<Skeleton h={390} />}>
+          <Suspense fallback={<Skeleton h={780} />}>
             <SourceEditor {...editor} />
           </Suspense>
         </Paper>
-        {issue && (
-          <Alert
-            color="red"
-            role="alert"
-            title="Ошибка проверки"
-            style={{ overflowWrap: "anywhere" }}
-          >
-            {issue.line != null &&
-              `Строка ${issue.line}${issue.column ? `, столбец ${issue.column}` : ""}. `}
-            {issue.message}
-          </Alert>
-        )}
       </Stack>
     </Paper>
   );

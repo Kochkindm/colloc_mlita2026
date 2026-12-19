@@ -40,6 +40,20 @@ export function Results({ run, onSelect, onJump }: ResultsProps) {
         </Accordion>
       </>
     );
+  } else if (run.status === "error") {
+    const { issue } = run;
+    content = (
+      <Alert
+        color="red"
+        role="alert"
+        title="Ошибка проверки"
+        style={{ overflowWrap: "anywhere" }}
+      >
+        {issue.line != null &&
+          `Строка ${issue.line}${issue.column ? `, столбец ${issue.column}` : ""}. `}
+        {issue.message}
+      </Alert>
+    );
   } else {
     content = (
       <Text c="gray.7" size="sm">

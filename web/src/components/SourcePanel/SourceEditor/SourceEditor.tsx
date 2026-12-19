@@ -59,13 +59,17 @@ export default function SourceEditor({
 
   const scrollToLine = useCallback(
     (line: number) => {
-      if (view && line > 0 && line <= view.state.doc.lines) {
-        view.dispatch({
-          effects: EditorView.scrollIntoView(view.state.doc.line(line).from, {
-            y: "center",
-          }),
-        });
-      }
+      view?.requestMeasure({
+        read(editor) {
+          if (line < 1 || line > editor.state.doc.lines)
+            return editor.scrollDOM.scrollTop;
+          const block = editor.lineBlockAt(editor.state.doc.line(line).from);
+          return block.top - editor.scrollDOM.clientHeight / 2;
+        },
+        write(top, editor) {
+          editor.scrollDOM.scrollTop = top;
+        },
+      });
     },
     [view],
   );
@@ -82,7 +86,7 @@ export default function SourceEditor({
       onChange={onChange}
       readOnly={readOnly}
       indentWithTab={false}
-      height="390px"
+      height="780px"
       placeholder="Выберите пример или вставьте аннотированную функцию"
       extensions={extensions}
       basicSetup={{
